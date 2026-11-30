@@ -641,3 +641,82 @@ END;
 EXEC ch10_iud_dep_proc (10, '', 'D');
 
 
+CREATE OR REPLACE PROCEDURE my_dep_hier_proc
+IS
+  PROCEDURE print_dep (p_parent_id NUMBER, p_level NUMBER)
+  IS
+  BEGIN
+    FOR c IN (SELECT department_id, department_name
+                FROM departments
+               WHERE (p_parent_id IS NULL AND parent_id IS NULL)
+                  OR parent_id = p_parent_id
+               ORDER BY department_id)
+    LOOP
+      DBMS_OUTPUT.PUT_LINE(c.department_id || ' ' ||
+                           LPAD(' ', 3 * (p_level - 1)) || c.department_name || ' ' ||
+                           p_level);
+      print_dep(c.department_id, p_level + 1);
+    END LOOP;
+  END;
+BEGIN
+  print_dep(NULL, 1);
+END;
+/
+
+
+SET SERVEROUTPUT ON
+EXEC my_dep_hier_proc;
+
+
+SET SERVEROUTPUT ON
+
+DECLARE
+  TYPE av_type IS TABLE OF employees.email%TYPE INDEX BY employees.emp_name%TYPE;
+  vav_test av_type;
+  vs_name  employees.emp_name%TYPE;
+BEGIN
+  FOR rec IN (SELECT emp_name, email FROM employees)
+  LOOP
+    vav_test(rec.emp_name) := rec.email;
+  END LOOP;
+
+  vs_name := vav_test.FIRST;
+  WHILE vs_name IS NOT NULL
+  LOOP
+    DBMS_OUTPUT.PUT_LINE(vs_name || ' : ' || vav_test(vs_name));
+    vs_name := vav_test.NEXT(vs_name);
+  END LOOP;
+END;
+/
+
+
+CREATE OR REPLACE TYPE nt_ch11_emp IS TABLE OF VARCHAR2(80);
+/
+
+CREATE OR REPLACE PROCEDURE ch11_emp_proc (p_dep_id departments.department_id%TYPE)
+IS
+  TYPE emp_rec IS RECORD (
+    employee_id     employees.employee_id%TYPE,
+    emp_name        employees.emp_name%TYPE,
+    department_name departments.department_name%TYPE
+  );
+  TYPE emp_nt IS TABLE OF emp_rec;
+  vnt_emp emp_nt;
+BEGIN
+  SELECT a.employee_id, a.emp_name, b.department_name
+    BULK COLLECT INTO vnt_emp
+    FROM employees a, departments b
+   WHERE a.department_id = b.department_id
+     AND a.department_id = p_dep_id;
+
+  FOR i IN 1 .. vnt_emp.COUNT
+  LOOP
+    DBMS_OUTPUT.PUT_LINE(vnt_emp(i).employee_id || ' ' ||
+                         vnt_emp(i).emp_name || ', ' ||
+                         vnt_emp(i).department_name);
+  END LOOP;
+END;
+/
+
+SET SERVEROUTPUT ON
+EXEC ch11_emp_proc(60);
