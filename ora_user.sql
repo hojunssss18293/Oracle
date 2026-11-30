@@ -283,3 +283,59 @@ SELECT period, 0, SUM(loan_jan_amt)
   FROM kor_loan_status
  GROUP BY region
  ORDER BY region;
+ 
+ 
+ SELECT a.employee_id     AS 사번,
+       a.emp_name        AS 사원명,
+       d.job_title       AS job명칭,
+       b.start_date      AS job시작일자,
+       b.end_date        AS job종료일자,
+       c.department_name AS job수행부서명
+  FROM employees a, job_history b, departments c, jobs d
+ WHERE a.employee_id   = b.employee_id
+   AND b.department_id = c.department_id
+   AND b.job_id        = d.job_id
+   AND a.employee_id   = 101;
+   
+   
+   SELECT a.department_id, a.department_name
+  FROM departments a
+ INNER JOIN employees b
+    ON a.department_id = b.department_id
+ WHERE b.salary > 3000
+ ORDER BY a.department_name;
+ 
+ 
+ SELECT a.department_id, a.department_name
+  FROM departments a
+ WHERE a.department_id IN (SELECT department_id
+                             FROM job_history);
+                             
+                             
+                             WITH emp AS (
+  SELECT SUBSTR(a.sales_month, 1, 4) AS years,
+         a.employee_id,
+         SUM(a.amount_sold) AS amount_sold
+    FROM sales a, customers b, countries c
+   WHERE a.cust_id = b.cust_id
+     AND b.country_id = c.country_id
+     AND c.country_name = 'Italy'
+   GROUP BY SUBSTR(a.sales_month, 1, 4), a.employee_id
+),
+sale AS (
+  SELECT years,
+         MAX(amount_sold) AS max_sold,
+         MIN(amount_sold) AS min_sold
+    FROM emp
+   GROUP BY years
+)
+SELECT e.years,
+       CASE WHEN e.amount_sold = s.max_sold THEN '최대' ELSE '최소' END AS 구분,
+       e.employee_id,
+       e2.emp_name,
+       e.amount_sold
+  FROM emp e, sale s, employees e2
+ WHERE e.years = s.years
+   AND e.amount_sold IN (s.max_sold, s.min_sold)
+   AND e.employee_id = e2.employee_id
+ ORDER BY e.years, 구분;
