@@ -415,3 +415,32 @@ SELECT region AS 지역,
        amt7 || '( ' || ROUND(RATIO_TO_REPORT(amt7) OVER (PARTITION BY region) * 100) || '% )' AS "201311"
   FROM basis
  ORDER BY region, gubun;
+ 
+ 
+ SET SERVEROUTPUT ON
+
+BEGIN
+  FOR i IN 1..9 LOOP
+    DBMS_OUTPUT.PUT_LINE('3 * ' || i || ' = ' || 3 * i);
+  END LOOP;
+END;
+/
+
+SET SERVEROUTPUT ON
+
+DECLARE
+  vs_emp_name employees.emp_name%TYPE;
+  vs_email    employees.email%TYPE;
+BEGIN
+  SELECT emp_name, email
+    INTO vs_emp_name, vs_email
+    FROM employees
+   WHERE employee_id = 201;
+
+  DBMS_OUTPUT.PUT_LINE(vs_emp_name || ' - ' || vs_email);
+END;
+/
+
+SELECT employee_id, emp_name, email, hire_date, department_id
+  FROM employees
+ WHERE emp_name = 'Harrison Ford';
